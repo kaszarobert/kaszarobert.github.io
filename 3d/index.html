@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D</title>
+<style>
+  :root { --bg:#111317; --card:#1b1e24; --text:#e8e8ea; --muted:#9a9ca3; --accent:#f5c518; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:2; background:rgba(17,19,23,.95); backdrop-filter:blur(6px); padding:16px 20px; border-bottom:1px solid #2a2d34; }
+  h1 { margin:0 0 12px; font-size:1.5rem; }
+  h1 small { color:var(--muted); font-weight:400; font-size:1rem; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; }
+  input, select { background:var(--card); color:var(--text); border:1px solid #2f333b; border-radius:6px; padding:8px 10px; font-size:.95rem; }
+  input { flex:1 1 240px; }
+  main { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:18px; padding:20px; }
+  .film { background:var(--card); border-radius:8px; overflow:hidden; color:inherit; text-decoration:none; display:flex; flex-direction:column; transition:transform .15s; }
+  .film:hover { transform:translateY(-3px); }
+  .poster { aspect-ratio:2/3; background:#262a31; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:2rem; }
+  .poster img { width:100%; height:100%; object-fit:cover; display:block; }
+  .info { padding:10px 12px 12px; }
+  .hu { font-weight:600; line-height:1.25; }
+  .en { color:var(--muted); font-size:.85rem; margin-top:3px; line-height:1.25; }
+  .year { display:inline-block; margin-top:6px; font-size:.8rem; background:var(--accent); color:#000; border-radius:4px; padding:1px 6px; font-weight:600; }
+  .film.missing { background:#a84a00; }
+  .film.missing .en { color:#ffd9b8; }
+  .badge { display:block; margin-top:6px; font-size:.75rem; line-height:1.3; color:#fff1e3; }
+  .legend { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:.85rem; }
+  .legend i { width:14px; height:14px; border-radius:3px; background:#a84a00; display:inline-block; }
+  .empty { grid-column:1/-1; text-align:center; color:var(--muted); padding:40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Filmek <small id="count"></small></h1>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Keresés magyar vagy angol cím szerint…" autofocus>
+    <select id="sort">
+      <option value="hu">Rendezés: magyar cím</option>
+      <option value="en">Rendezés: angol cím</option>
+      <option value="year">Rendezés: évszám (újak elöl)</option>
+      <option value="yearAsc">Rendezés: évszám (régiek elöl)</option>
+    </select>
+    <select id="filter">
+      <option value="all">Összes film</option>
+      <option value="owned">Csak a beszerzettek</option>
+      <option value="missing">Csak a hiányzók (Disney+)</option>
+    </select>
+  </div>
+</header>
+<main id="list"></main>
+
+<script type="application/json" id="films-data">
+[
+{"en": "47 Ronin", "hu": "47 Ronin", "year": 2013, "imdb": "tt1335975", "poster": "posters/tt1335975.jpg", "files": ["47.Ronin.2013"]},
+{"en": "A Christmas Carol", "hu": "Karácsonyi ének", "year": 2009, "imdb": "tt1067106", "poster": "posters/tt1067106.jpg", "files": ["A.Christmas.Carol.2009"]},
+{"en": "Alita: Battle Angel", "hu": "Alita: A harc angyala", "year": 2019, "imdb": "tt0437086", "poster": "posters/tt0437086.jpg", "files": ["Alita.Battle.Angel.2019"]},
+{"en": "Assassin's Creed", "hu": "Assassin's Creed", "year": 2016, "imdb": "tt2094766", "poster": "posters/tt2094766.jpg", "files": ["Assassins.Creed.2016"]},
+{"en": "Asterix & Obelix: God Save Britannia", "hu": "Asterix és Obelix: Isten óvja Britanniát!", "year": 2012, "imdb": "tt1597522", "poster": "posters/tt1597522.jpg", "files": ["Asterix.and.Obelix.God.Save.Britannia.2012"]},
+{"en": "Asterix: The Mansions of the Gods", "hu": "Asterix: Az istenek otthona", "year": 2014, "imdb": "tt3759416", "poster": "posters/tt3759416.jpg", "files": ["Asterix.The.Mansions.of.the.Gods.2014"]},
+{"en": "Avatar", "hu": "Avatar", "year": 2009, "imdb": "tt0499549", "poster": "posters/tt0499549.jpg", "files": ["Avatar.2009"]},
+{"en": "Avatar: Fire and Ash", "hu": "Avatar: Tűz és hamu", "year": 2025, "imdb": "tt1757678", "poster": "posters/tt1757678.jpg", "files": ["Avatar.Fire.and.Ash.2025"]},
+{"en": "Avatar: The Way of Water", "hu": "Avatar: A víz útja", "year": 2022, "imdb": "tt1630029", "poster": "posters/tt1630029.jpg", "files": ["Avatar.The.Way.of.Water.2022"]},
+{"en": "Avengers: Age of Ultron", "hu": "Bosszúállók: Ultron kora", "year": 2015, "imdb": "tt2395427", "poster": "posters/tt2395427.jpg", "files": ["Avengers.Age.of.Ultron.2015"]},
+{"en": "Avengers: Endgame", "hu": "Bosszúállók: Végjáték", "year": 2019, "imdb": "tt4154796", "poster": "posters/tt4154796.jpg", "files": ["Avengers.Endgame.2019"]},
+{"en": "Avengers: Infinity War", "hu": "Bosszúállók: Végtelen háború", "year": 2018, "imdb": "tt4154756", "poster": "posters/tt4154756.jpg", "files": ["Avengers.Infinity.War.2018"]},
+{"en": "Batman v Superman: Dawn of Justice", "hu": "Batman Superman ellen – Az igazság hajnala", "year": 2016, "imdb": "tt2975590", "poster": "posters/tt2975590.jpg", "files": ["Batman.v.Superman.Dawn.of.Justice.2016"]},
+{"en": "Big Hero 6", "hu": "Hős6os", "year": 2014, "imdb": "tt2245084", "poster": "posters/tt2245084.jpg", "files": ["Big.Hero.6.2014"]},
+{"en": "Black Widow", "hu": "Fekete Özvegy", "year": 2021, "imdb": "tt3480822", "poster": "posters/tt3480822.jpg", "files": ["Black.Widow.2021"]},
+{"en": "Blade Runner 2049", "hu": "Szárnyas fejvadász 2049", "year": 2017, "imdb": "tt1856101", "poster": "posters/tt1856101.jpg", "files": ["Blade.Runner.2049.2017"]},
+{"en": "Bumblebee", "hu": "Bumblebee", "year": 2018, "imdb": "tt4701182", "poster": "posters/tt4701182.jpg", "files": ["Bumblebee.2018"]},
+{"en": "Captain America: Brave New World", "hu": "Amerika Kapitány: Szép új világ", "year": 2025, "imdb": "tt14513804", "poster": "posters/tt14513804.jpg", "files": ["Captain.America.Brave.New.World.2025"]},
+{"en": "Captain America: Civil War", "hu": "Amerika Kapitány: Polgárháború", "year": 2016, "imdb": "tt3498820", "poster": "posters/tt3498820.jpg", "files": ["Captain.America.Civil.War.2016"]},
+{"en": "Captain America: The First Avenger", "hu": "Amerika Kapitány: Az első bosszúálló", "year": 2011, "imdb": "tt0458339", "poster": "posters/tt0458339.jpg", "files": ["Captain.America.The.First.Avenger"]},
+{"en": "Captain America: The Winter Soldier", "hu": "Amerika Kapitány: A tél katonája", "year": 2014, "imdb": "tt1843866", "poster": "posters/tt1843866.jpg", "files": ["Captain.America.the.Winter.Soldier.2014"]},
+{"en": "Captain Marvel", "hu": "Marvel Kapitány", "year": 2019, "imdb": "tt4154664", "poster": "posters/tt4154664.jpg", "files": ["Captain.Marvel.2019"]},
+{"en": "Clash of the Titans", "hu": "A titánok harca", "year": 2010, "imdb": "tt0800320", "poster": "posters/tt0800320.jpg", "files": ["Clash.of.the.Titans.2010"]},
+{"en": "Deadpool & Wolverine", "hu": "Deadpool & Rozsomák", "year": 2024, "imdb": "tt6263850", "poster": "posters/tt6263850.jpg", "files": ["Deadpool.and.Wolverine.2024"]},
+{"en": "Despicable Me 2", "hu": "Gru 2.", "year": 2013, "imdb": "tt1690953", "poster": "posters/tt1690953.jpg", "files": ["Despicable.Me.2.2013"]},
+{"en": "Despicable Me 3", "hu": "Gru 3.", "year": 2017, "imdb": "tt3469046", "poster": "posters/tt3469046.jpg", "files": ["Despicable.Me.3.2017"]},
+{"en": "Despicable Me", "hu": "Gru", "year": 2010, "imdb": "tt1323594", "poster": "posters/tt1323594.jpg", "files": ["Despicable.Me.2010"]},
+{"en": "Doctor Strange", "hu": "Doctor Strange", "year": 2016, "imdb": "tt1211837", "poster": "posters/tt1211837.jpg", "files": ["Doctor.Strange.2016"]},
+{"en": "Dune: Part One", "hu": "Dűne", "year": 2021, "imdb": "tt1160419", "poster": "posters/tt1160419.jpg", "files": ["Dune.Part.One.2021"]},
+{"en": "Eternals", "hu": "Örökkévalók", "year": 2021, "imdb": "tt9032400", "poster": "posters/tt9032400.jpg", "files": ["Eternals.2021"]},
+{"en": "Exodus: Gods and Kings", "hu": "Exodus: Istenek és királyok", "year": 2014, "imdb": "tt1528100", "poster": "posters/tt1528100.jpg", "files": ["Exodus.Gods.and.Kings.2014"]},
+{"en": "F9: The Fast Saga", "hu": "Halálos iramban 9.", "year": 2021, "imdb": "tt5433138", "poster": "posters/tt5433138.jpg", "files": ["F9.The.Fast.Saga.2021"]},
+{"en": "Fantastic Beasts and Where to Find Them", "hu": "Legendás állatok és megfigyelésük", "year": 2016, "imdb": "tt3183660", "poster": "posters/tt3183660.jpg", "files": ["Fantastic.Beasts.and.Where.to.Find.Them.2016"]},
+{"en": "Fast X", "hu": "Halálos iramban X.", "year": 2023, "imdb": "tt5433140", "poster": "posters/tt5433140.jpg", "files": ["Fast.X.2023"]},
+{"en": "Ferdinand", "hu": "Ferdinánd", "year": 2017, "imdb": "tt3411444", "poster": "posters/tt3411444.jpg", "files": ["Ferdinand.2017"]},
+{"en": "Finding Dory", "hu": "Szenilla nyomában", "year": 2016, "imdb": "tt2277860", "poster": "posters/tt2277860.jpg", "files": ["Finding.Dory.2016"]},
+{"en": "Frozen", "hu": "Jégvarázs", "year": 2013, "imdb": "tt2294629", "poster": "posters/tt2294629.jpg", "files": ["Frozen.2013"]},
+{"en": "Frozen II", "hu": "Jégvarázs 2.", "year": 2019, "imdb": "tt4520988", "poster": "posters/tt4520988.jpg", "files": ["Frozen.II.2019"]},
+{"en": "G.I. Joe: Retaliation", "hu": "G.I. Joe: Megtorlás", "year": 2013, "imdb": "tt1583421", "poster": "posters/tt1583421.jpg", "files": ["G.I.Joe.Retaliation.2013"]},
+{"en": "Ghost Rider: Spirit of Vengeance", "hu": "Szellemlovas 2.", "year": 2011, "imdb": "tt1071875", "poster": "posters/tt1071875.jpg", "files": ["Ghost.Rider.Spirit.of.Vengeance"]},
+{"en": "Gods of Egypt", "hu": "Egyiptom istenei", "year": 2016, "imdb": "tt2404233", "poster": "posters/tt2404233.jpg", "files": ["Gods.of.Egypt.2016"]},
+{"en": "Godzilla", "hu": "Godzilla", "year": 2014, "imdb": "tt0831387", "poster": "posters/tt0831387.jpg", "files": ["Godzilla.2014"]},
+{"en": "Godzilla: King of the Monsters", "hu": "Godzilla II: A szörnyek királya", "year": 2019, "imdb": "tt3741700", "poster": "posters/tt3741700.jpg", "files": ["Godzilla.King.of.the.Monsters.2019"]},
+{"en": "Godzilla vs. Kong", "hu": "Godzilla Kong ellen", "year": 2021, "imdb": "tt5034838", "poster": "posters/tt5034838.jpg", "files": ["Godzilla.vs.Kong.2021"]},
+{"en": "Gravity", "hu": "Gravitáció", "year": 2013, "imdb": "tt1454468", "poster": "posters/tt1454468.jpg", "files": ["Gravity.2013"]},
+{"en": "Guardians of the Galaxy", "hu": "A galaxis őrzői", "year": 2014, "imdb": "tt2015381", "poster": "posters/tt2015381.jpg", "files": ["Guardians.of.the.Galaxy.2014"]},
+{"en": "Guardians of the Galaxy Vol. 2", "hu": "A galaxis őrzői vol. 2.", "year": 2017, "imdb": "tt3896198", "poster": "posters/tt3896198.jpg", "files": ["Guardians.of.the.Galaxy.Vol.2.2017"]},
+{"en": "Guardians of the Galaxy Vol. 3", "hu": "A galaxis őrzői vol. 3.", "year": 2023, "imdb": "tt6791350", "poster": "posters/tt6791350.jpg", "files": ["Guardians.of.the.Galaxy.Vol.3.2023"]},
+{"en": "Harry Potter and the Deathly Hallows: Part 1", "hu": "Harry Potter és a Halál ereklyéi – 1. rész", "year": 2010, "imdb": "tt0926084", "poster": "posters/tt0926084.jpg", "files": ["Harry.Potter.and.the.Deathly.Hallows.Part.I"]},
+{"en": "Harry Potter and the Deathly Hallows: Part 2", "hu": "Harry Potter és a Halál ereklyéi – 2. rész", "year": 2011, "imdb": "tt1201607", "poster": "posters/tt1201607.jpg", "files": ["Harry.Potter.and.the.Deathly.Hallows.Part.II"]},
+{"en": "Hercules", "hu": "Herkules", "year": 2014, "imdb": "tt1267297", "poster": "posters/tt1267297.jpg", "files": ["Hercules.2014"]},
+{"en": "How to Train Your Dragon 2", "hu": "Így neveld a sárkányodat 2.", "year": 2014, "imdb": "tt1646971", "poster": "posters/tt1646971.jpg", "files": ["How.to.Train.Your.Dragon.2.2014"]},
+{"en": "How to Train Your Dragon", "hu": "Így neveld a sárkányodat", "year": 2010, "imdb": "tt0892769", "poster": "posters/tt0892769.jpg", "files": ["How.To.Train.Your.Dragon.2010"]},
+{"en": "How to Train Your Dragon: The Hidden World", "hu": "Így neveld a sárkányodat 3.", "year": 2019, "imdb": "tt2386490", "poster": "posters/tt2386490.jpg", "files": ["How.to.Train.Your.Dragon.The.Hidden.World.2019"]},
+{"en": "Hugo", "hu": "A leleményes Hugo", "year": 2011, "imdb": "tt0970179", "poster": "posters/tt0970179.jpg", "files": ["Hugo.2011"]},
+{"en": "Ice Age: A Mammoth Christmas", "hu": "Jégkorszak: Mamutkarácsony", "year": 2011, "imdb": "tt2100546", "poster": "posters/tt2100546.jpg", "files": ["Ice.Age.A.Mammoth.Christmas.2011"]},
+{"en": "Ice Age: Collision Course", "hu": "Jégkorszak: A nagy bumm", "year": 2016, "imdb": "tt3416828", "poster": "posters/tt3416828.jpg", "files": ["Ice.Age.Collision.Course.2016"]},
+{"en": "Ice Age: Continental Drift", "hu": "Jégkorszak 4. – Vándorló kontinens", "year": 2012, "imdb": "tt1667889", "poster": "posters/tt1667889.jpg", "files": ["Ice.Age.Continental.Drift.2012"]},
+{"en": "Ice Age: Dawn of the Dinosaurs", "hu": "Jégkorszak 3. – A dínók hajnala", "year": 2009, "imdb": "tt1080016", "poster": "posters/tt1080016.jpg", "files": ["Ice.Age3.Down.of.The.Dinosaurus.2009"]},
+{"en": "Born to Be Wild", "hu": null, "year": 2011, "imdb": "tt1680059", "poster": "posters/tt1680059.jpg", "files": ["IMAX.Born.to.Be.Wild.2011"]},
+{"en": "Galapagos", "hu": null, "year": 1999, "imdb": "tt0163639", "poster": "posters/tt0163639.jpg", "files": ["IMAX.Galapagos.1999."]},
+{"en": "Hubble 3D", "hu": null, "year": 2010, "imdb": "tt1433813", "poster": "posters/tt1433813.jpg", "files": ["IMAX.Hubble.2010."]},
+{"en": "Sea Rex 3D: Journey to a Prehistoric World", "hu": null, "year": 2010, "imdb": "tt1529567", "poster": "posters/tt1529567.jpg", "files": ["IMAX.Sea.Rex.Journey.to.a.Prehistoric.World.2010"]},
+{"en": "To the Arctic 3D", "hu": null, "year": 2012, "imdb": "tt2073128", "poster": "posters/tt2073128.jpg", "files": ["Imax.To.The.Arctic.2012"]},
+{"en": "Under the Sea 3D", "hu": null, "year": 2009, "imdb": "tt1020876", "poster": "posters/tt1020876.jpg", "files": ["IMAX.Under.The.Sea.2009"]},
+{"en": "In the Heart of the Sea", "hu": "A tenger szívében", "year": 2015, "imdb": "tt1390411", "poster": "posters/tt1390411.jpg", "files": ["In.the.Heart.of.the.Sea.2015"]},
+{"en": "Inside Out", "hu": "Agymanók", "year": 2015, "imdb": "tt2096673", "poster": "posters/tt2096673.jpg", "files": ["Inside.Out.2015"]},
+{"en": "Iron Man 3", "hu": "Vasember 3.", "year": 2013, "imdb": "tt1300854", "poster": "posters/tt1300854.jpg", "files": ["Iron.Man.3.2013"]},
+{"en": "Jack the Giant Slayer", "hu": "Az óriásölő", "year": 2013, "imdb": "tt1351685", "poster": "posters/tt1351685.jpg", "files": ["Jack.the.Giant.Slayer.2013"]},
+{"en": "John Carter", "hu": "John Carter – A két világ hőse", "year": 2012, "imdb": "tt0401729", "poster": "posters/tt0401729.jpg", "files": ["John.Carter"]},
+{"en": "Journey 2: The Mysterious Island", "hu": "Utazás a rejtelmes szigetre", "year": 2012, "imdb": "tt1397514", "poster": "posters/tt1397514.jpg", "files": ["Journey.2.The.Mysterious.Island.20121"]},
+{"en": "Journey to the Center of the Earth", "hu": "Utazás a Föld középpontja felé", "year": 2008, "imdb": "tt0373051", "poster": "posters/tt0373051.jpg", "files": ["Journey.to.the.Center.of.the.Earth"]},
+{"en": "Jumanji: The Next Level", "hu": "Jumanji – A következő szint", "year": 2019, "imdb": "tt7975244", "poster": "posters/tt7975244.jpg", "files": ["Jumanji.The.Next.Level.2019"]},
+{"en": "Jumanji: Welcome to the Jungle", "hu": "Jumanji – Vár a dzsungel", "year": 2017, "imdb": "tt2283362", "poster": "posters/tt2283362.jpg", "files": ["Jumanji.Welcome.to.the.Jungle.2017"]},
+{"en": "Jumper", "hu": "Jumper", "year": 2008, "imdb": "tt0489099", "poster": "posters/tt0489099.jpg", "files": ["Jumper.2008"]},
+{"en": "Jurassic Park", "hu": "Jurassic Park", "year": 1993, "imdb": "tt0107290", "poster": "posters/tt0107290.jpg", "files": ["Jurassic.Park.1993"]},
+{"en": "Jurassic World", "hu": "Jurassic World", "year": 2015, "imdb": "tt0369610", "poster": "posters/tt0369610.jpg", "files": ["Jurassic.World.2015"]},
+{"en": "Jurassic World Dominion", "hu": "Jurassic World: Világuralom", "year": 2022, "imdb": "tt8041270", "poster": "posters/tt8041270.jpg", "files": ["Jurassic.World.Dominion.2022"]},
+{"en": "Jurassic World: Fallen Kingdom", "hu": "Jurassic World: Bukott birodalom", "year": 2018, "imdb": "tt4881806", "poster": "posters/tt4881806.jpg", "files": ["Jurassic.World.Fallen.Kingdom.2018"]},
+{"en": "Justice League", "hu": "Az Igazság Ligája", "year": 2017, "imdb": "tt0974015", "poster": "posters/tt0974015.jpg", "files": ["Justice.League.2017"]},
+{"en": "King Arthur: Legend of the Sword", "hu": "Arthur király – A kard legendája", "year": 2017, "imdb": "tt1972591", "poster": "posters/tt1972591.jpg", "files": ["King.Arthur.Legend.of.the.Sword.2017"]},
+{"en": "Kong: Skull Island", "hu": "Kong: Koponya-sziget", "year": 2017, "imdb": "tt3731562", "poster": "posters/tt3731562.jpg", "files": ["Kong.Skull.Island.2017"]},
+{"en": "Kung Fu Panda 4", "hu": "Kung Fu Panda 4.", "year": 2024, "imdb": "tt21692408", "poster": "posters/tt21692408.jpg", "files": ["Kung Fu Panda 4.2024"]},
+{"en": "Kung Fu Panda 2", "hu": "Kung Fu Panda 2.", "year": 2011, "imdb": "tt1302011", "poster": "posters/tt1302011.jpg", "files": ["Kung.Fu.Panda.2"]},
+{"en": "Kung Fu Panda 3", "hu": "Kung Fu Panda 3.", "year": 2016, "imdb": "tt2267968", "poster": "posters/tt2267968.jpg", "files": ["Kung.Fu.Panda.3.2016"]},
+{"en": "Kung Fu Panda", "hu": "Kung Fu Panda", "year": 2008, "imdb": "tt0441773", "poster": "posters/tt0441773.jpg", "files": ["Kung.Fu.Panda.2008"]},
+{"en": "Life of Pi", "hu": "Pi élete", "year": 2012, "imdb": "tt0454876", "poster": "posters/tt0454876.jpg", "files": ["Life.of.Pi.2012"]},
+{"en": "Mad Max: Fury Road", "hu": "Mad Max – A harag útja", "year": 2015, "imdb": "tt1392190", "poster": "posters/tt1392190.jpg", "files": ["Mad.Max.Fury.Road.2015"]},
+{"en": "Madagascar 3: Europe's Most Wanted", "hu": "Madagaszkár 3.", "year": 2012, "imdb": "tt1277953", "poster": "posters/tt1277953.jpg", "files": ["Madagascar.3.Europes.Most.Wanted.2012"]},
+{"en": "Maleficent", "hu": "Demóna", "year": 2014, "imdb": "tt1587310", "poster": "posters/tt1587310.jpg", "files": ["Maleficent.2014"]},
+{"en": "Maleficent: Mistress of Evil", "hu": "Demóna: A sötétség úrnője", "year": 2019, "imdb": "tt4777008", "poster": "posters/tt4777008.jpg", "files": ["Maleficent.Mistress.of.Evil.2019"]},
+{"en": "Men in Black 3", "hu": "Men in Black – Sötét zsaruk 3.", "year": 2012, "imdb": "tt1409024", "poster": "posters/tt1409024.jpg", "files": ["Men.in.Black.3.2012"]},
+{"en": "Minions", "hu": "Minyonok", "year": 2015, "imdb": "tt2293640", "poster": "posters/tt2293640.jpg", "files": ["Minions.2015"]},
+{"en": "Minions: The Rise of Gru", "hu": "Minyonok: Gru színre lép", "year": 2022, "imdb": "tt5113044", "poster": "posters/tt5113044.jpg", "files": ["Minions.The.Rise.of.Gru.2022"]},
+{"en": "Mission: Impossible – Fallout", "hu": "Mission: Impossible – Utóhatás", "year": 2018, "imdb": "tt4912910", "poster": "posters/tt4912910.jpg", "files": ["Mission.Impossible.Fallout.2018"]},
+{"en": "Moana", "hu": "Vaiana", "year": 2016, "imdb": "tt3521164", "poster": "posters/tt3521164.jpg", "files": ["Moana.2016"]},
+{"en": "Monster Hunter", "hu": "Monster Hunter – Szörnybirodalom", "year": 2020, "imdb": "tt6475714", "poster": "posters/tt6475714.jpg", "files": ["Monster.Hunter.2020"]},
+{"en": "Monsters, Inc.", "hu": "Szörny Rt.", "year": 2001, "imdb": "tt0198781", "poster": "posters/tt0198781.jpg", "files": ["Monsters.Inc.2001"]},
+{"en": "Monsters University", "hu": "Szörny Egyetem", "year": 2013, "imdb": "tt1453405", "poster": "posters/tt1453405.jpg", "files": ["Monsters.University.2013"]},
+{"en": "Finding Nemo", "hu": "Némó nyomában", "year": 2003, "imdb": "tt0266543", "poster": "posters/tt0266543.jpg", "files": ["Nemo.nyomaban.2003"]},
+{"en": "Ocean Wonderland", "hu": null, "year": 2003, "imdb": "tt0404286", "poster": "posters/tt0404286.jpg", "files": ["OCEAN WONDERLAND 3D"]},
+{"en": "Penguins of Madagascar", "hu": "A Madagaszkár pingvinjei", "year": 2014, "imdb": "tt1911658", "poster": "posters/tt1911658.jpg", "files": ["Penguins.of.Madagascar.2014"]},
+{"en": "Percy Jackson: Sea of Monsters", "hu": "Percy Jackson: Szörnyek tengere", "year": 2013, "imdb": "tt1854564", "poster": "posters/tt1854564.jpg", "files": ["Percy.Jackson.Sea.of.Monsters.2013"]},
+{"en": "Pirates of the Caribbean: Dead Men Tell No Tales", "hu": "A Karib-tenger kalózai: Salazar bosszúja", "year": 2017, "imdb": "tt1790809", "poster": "posters/tt1790809.jpg", "files": ["Pirates.of.the.Caribbean.Dead.Men.Tell.No.Tales.2017"]},
+{"en": "Pirates of the Caribbean: On Stranger Tides", "hu": "A Karib-tenger kalózai: Ismeretlen vizeken", "year": 2011, "imdb": "tt1298650", "poster": "posters/tt1298650.jpg", "files": ["Pirates.of.the.Caribbean.On.Stranger.Tides"]},
+{"en": "Pokémon Detective Pikachu", "hu": "Pokémon – Pikachu, a detektív", "year": 2019, "imdb": "tt5884052", "poster": "posters/tt5884052.jpg", "files": ["Pokémon.Detective.Pikachu.2019"]},
+{"en": "Predator", "hu": "Ragadozó", "year": 1987, "imdb": "tt0093773", "poster": "posters/tt0093773.jpg", "files": ["Predator.1987"]},
+{"en": "Prometheus", "hu": "Prometheus", "year": 2012, "imdb": "tt1446714", "poster": "posters/tt1446714.jpg", "files": ["Prometheus.2012"]},
+{"en": "Puss in Boots", "hu": "Csizmás, a kandúr", "year": 2011, "imdb": "tt0448694", "poster": "posters/tt0448694.jpg", "files": ["Puss.in.Boot.2011"]},
+{"en": "Puss in Boots: The Last Wish", "hu": "Csizmás, a kandúr: Az utolsó kívánság", "year": 2022, "imdb": "tt3915174", "poster": "posters/tt3915174.jpg", "files": ["Puss.in.Boots.The.Last.Wish.2022"]},
+{"en": "Puss in Boots: The Three Diablos", "hu": "Csizmás, a kandúr: A három sátánfajzat", "year": 2012, "imdb": "tt2268617", "poster": "posters/tt2268617.jpg", "files": ["Puss.in.Boots.The.Three.Diablos.2012"]},
+{"en": "Ralph Breaks the Internet", "hu": "Ralph lezúzza a netet", "year": 2018, "imdb": "tt5848272", "poster": "posters/tt5848272.jpg", "files": ["Ralph lezúzza a netet"]},
+{"en": "Ratatouille", "hu": "L'ecsó", "year": 2007, "imdb": "tt0382932", "poster": "posters/tt0382932.jpg", "files": ["Ratatouille.2007"]},
+{"en": "Ratchet & Clank", "hu": "Ratchet és Clank: A galaxis védelmezői", "year": 2016, "imdb": "tt2865120", "poster": "posters/tt2865120.jpg", "files": ["Ratchet.&.Clank.2016"]},
+{"en": "Raya and the Last Dragon", "hu": "Raya és az utolsó sárkány", "year": 2021, "imdb": "tt5109280", "poster": "posters/tt5109280.jpg", "files": ["Raya.and.the.Last.Dragon.2021"]},
+{"en": "Ready Player One", "hu": "Ready Player One", "year": 2018, "imdb": "tt1677720", "poster": "posters/tt1677720.jpg", "files": ["Ready.Player.One.2018"]},
+{"en": "Rise of the Guardians", "hu": "Az öt legenda", "year": 2012, "imdb": "tt1446192", "poster": "posters/tt1446192.jpg", "files": ["Rise.of.the.Guardians.2012"]},
+{"en": "The Wild Life", "hu": "Robinson Crusoe", "year": 2016, "imdb": "tt4731008", "poster": "posters/tt4731008.jpg", "files": ["Robinson.Crusoe.2016"]},
+{"en": "Rogue One: A Star Wars Story", "hu": "Zsivány Egyes – Egy Star Wars-történet", "year": 2016, "imdb": "tt3748528", "poster": "posters/tt3748528.jpg", "files": ["Rogue.One.2016"]},
+{"en": "Sammy's Adventures 2", "hu": "Sammy nagy kalandja 2.", "year": 2012, "imdb": "tt2288005", "poster": "posters/tt2288005.jpg", "files": ["Sammy.nagy.kalandja.2.2012"]},
+{"en": "A Turtle's Tale: Sammy's Adventures", "hu": "Sammy nagy kalandja – A titkos átjáró", "year": 2010, "imdb": "tt1230204", "poster": "posters/tt1230204.jpg", "files": ["Sammy.nagy.kalandja-A.titkos.atjaro.2010"]},
+{"en": "San Andreas", "hu": "Törésvonal", "year": 2015, "imdb": "tt2126355", "poster": "posters/tt2126355.jpg", "files": ["San.Andreas.2015"]},
+{"en": "Shang-Chi and the Legend of the Ten Rings", "hu": "Shang-Chi és a tíz gyűrű legendája", "year": 2021, "imdb": "tt9376612", "poster": "posters/tt9376612.jpg", "files": ["Shang.Chi.and.the.Legend.of.the.Ten.Rings.2021"]},
+{"en": "Shrek 2", "hu": "Shrek 2.", "year": 2004, "imdb": "tt0298148", "poster": "posters/tt0298148.jpg", "files": ["Shrek 2"]},
+{"en": "Shrek", "hu": "Shrek", "year": 2001, "imdb": "tt0126029", "poster": "posters/tt0126029.jpg", "files": ["Shrek.2001"]},
+{"en": "Skyscraper", "hu": "Felhőkarcoló", "year": 2018, "imdb": "tt5758778", "poster": "posters/tt5758778.jpg", "files": ["Skyscraper.2018"]},
+{"en": "Solo: A Star Wars Story", "hu": "Solo – Egy Star Wars-történet", "year": 2018, "imdb": "tt3778644", "poster": "posters/tt3778644.jpg", "files": ["Solo.A.Star.Wars.Story.2018"]},
+{"en": "Spider-Man: Far from Home", "hu": "Pókember: Idegenben", "year": 2019, "imdb": "tt6320628", "poster": "posters/tt6320628.jpg", "files": ["Spider.Man.Far.from.Home.2019"]},
+{"en": "Spider-Man: Homecoming", "hu": "Pókember: Hazatérés", "year": 2017, "imdb": "tt2250912", "poster": "posters/tt2250912.jpg", "files": ["Spider-Man.Homecoming.2017"]},
+{"en": "Spider-Man: No Way Home", "hu": "Pókember: Nincs hazaút", "year": 2021, "imdb": "tt10872600", "poster": "posters/tt10872600.jpg", "files": ["Spider-Man.No.Way.Home.2021"]},
+{"en": "Spy Kids: All the Time in the World", "hu": "Kémkölykök 4.", "year": 2011, "imdb": "tt1517489", "poster": "posters/tt1517489.jpg", "files": ["Spy.Kids.All.the.Time.in.the.World.in.4D"]},
+{"en": "Star Trek Beyond", "hu": "Star Trek: Mindenen túl", "year": 2016, "imdb": "tt2660888", "poster": "posters/tt2660888.jpg", "files": ["Star.Trek.Beyond.2016"]},
+{"en": "Star Trek Into Darkness", "hu": "Sötétségben – Star Trek", "year": 2013, "imdb": "tt1408101", "poster": "posters/tt1408101.jpg", "files": ["Star.Trek.Into.Darkness.2013"]},
+{"en": "Star Wars: Episode IX – The Rise of Skywalker", "hu": "Star Wars: Skywalker kora", "year": 2019, "imdb": "tt2527338", "poster": "posters/tt2527338.jpg", "files": ["Star.Wars.Episode.IX.The.Rise.of.Skywalker.2019"]},
+{"en": "Star Wars: Episode VII – The Force Awakens", "hu": "Star Wars: Az ébredő Erő", "year": 2015, "imdb": "tt2488496", "poster": "posters/tt2488496.jpg", "files": ["Star.Wars.Episode.VII.The.Force.Awakens.2015"]},
+{"en": "Star Wars: Episode VIII – The Last Jedi", "hu": "Star Wars: Az utolsó Jedik", "year": 2017, "imdb": "tt2527336", "poster": "posters/tt2527336.jpg", "files": ["Star.Wars.Episode.VIII.The.Last.Jedi.2017"]},
+{"en": "Tangled", "hu": "Aranyhaj és a nagy gubanc", "year": 2010, "imdb": "tt0398286", "poster": "posters/tt0398286.jpg", "files": ["Tangled.2010"]},
+{"en": "Teenage Mutant Ninja Turtles", "hu": "Tini Nindzsa Teknőcök", "year": 2014, "imdb": "tt1291150", "poster": "posters/tt1291150.jpg", "files": ["Teenage.Mutant.Ninja.Turtles.2014"]},
+{"en": "Teenage Mutant Ninja Turtles: Out of the Shadows", "hu": "Tini Nindzsa Teknőcök: Elő az árnyékból", "year": 2016, "imdb": "tt3949660", "poster": "posters/tt3949660.jpg", "files": ["Teenage.Mutant.Ninja.Turtles.Out.of.the.Shadows.2016"]},
+{"en": "Terminator Genisys", "hu": "Terminátor: Genisys", "year": 2015, "imdb": "tt1340138", "poster": "posters/tt1340138.jpg", "files": ["Terminator.Genisys.2015"]},
+{"en": "The Adventures of Tintin", "hu": "Tintin kalandjai – Az Egyszarvú titka", "year": 2011, "imdb": "tt0983193", "poster": "posters/tt0983193.jpg", "files": ["The.Adventures.of.Tintin", "The.Adventures.of.Tintin.2011"]},
+{"en": "The Amazing Spider-Man", "hu": "A csodálatos Pókember", "year": 2012, "imdb": "tt0948470", "poster": "posters/tt0948470.jpg", "files": ["The.Amazing.Spider-Man.2012"]},
+{"en": "The Avengers", "hu": "Bosszúállók", "year": 2012, "imdb": "tt0848228", "poster": "posters/tt0848228.jpg", "files": ["The.Avengers.2012"]},
+{"en": "The BFG", "hu": "A barátságos óriás", "year": 2016, "imdb": "tt3691740", "poster": "posters/tt3691740.jpg", "files": ["The.BFG.2016"]},
+{"en": "The Chronicles of Narnia: The Voyage of the Dawn Treader", "hu": "Narnia krónikái: A Hajnalvándor útja", "year": 2010, "imdb": "tt0980970", "poster": "posters/tt0980970.jpg", "files": ["The.Chronicles.of.Narnia.The.Voyage.of.the.Dawn.Treader.2010"]},
+{"en": "The Fantastic Four: First Steps", "hu": "A Fantasztikus Négyes: Első lépések", "year": 2025, "imdb": "tt10676052", "poster": "posters/tt10676052.jpg", "files": ["The.Fantastic.Four.First.Steps.2025"]},
+{"en": "The Great Gatsby", "hu": "A nagy Gatsby", "year": 2013, "imdb": "tt1343092", "poster": "posters/tt1343092.jpg", "files": ["The.Great.Gatsby.2013"]},
+{"en": "The Hobbit: An Unexpected Journey", "hu": "A hobbit: Váratlan utazás", "year": 2012, "imdb": "tt0903624", "poster": "posters/tt0903624.jpg", "files": ["The.Hobbit.An.Unexpected.Journey.2012"]},
+{"en": "The Hobbit: The Battle of the Five Armies", "hu": "A hobbit: Az öt sereg csatája", "year": 2014, "imdb": "tt2310332", "poster": "posters/tt2310332.jpg", "files": ["The.Hobbit.The.Battle.of.the.Five.Armies.2014"]},
+{"en": "The Hobbit: The Desolation of Smaug", "hu": "A hobbit: Smaug pusztasága", "year": 2013, "imdb": "tt1170358", "poster": "posters/tt1170358.jpg", "files": ["The.Hobbit.The.Desolation.of.Smaug.2013"]},
+{"en": "The Legend of Hercules", "hu": "Herkules legendája", "year": 2014, "imdb": "tt1043726", "poster": "posters/tt1043726.jpg", "files": ["The.Legend.of.Hercules.2014"]},
+{"en": "The Legend of Tarzan", "hu": "Tarzan legendája", "year": 2016, "imdb": "tt0918940", "poster": "posters/tt0918940.jpg", "files": ["The.Legend.of.Tarzan.2016"]},
+{"en": "The Lion King", "hu": "Az oroszlánkirály", "year": 1994, "imdb": "tt0110357", "poster": "posters/tt0110357.jpg", "files": ["The.Lion.King.1994"]},
+{"en": "The Lion King", "hu": "Az oroszlánkirály", "year": 2019, "imdb": "tt6105098", "poster": "posters/tt6105098.jpg", "files": ["The.Lion.King.2019"]},
+{"en": "The Little Mermaid", "hu": "A kis hableány", "year": 1989, "imdb": "tt0097757", "poster": "posters/tt0097757.jpg", "files": ["The.Little.Mermaid.1989"]},
+{"en": "The Little Prince", "hu": "A kis herceg", "year": 2015, "imdb": "tt1754656", "poster": "posters/tt1754656.jpg", "files": ["The.Little.Prince.2015"]},
+{"en": "The Martian", "hu": "Mentőexpedíció", "year": 2015, "imdb": "tt3659388", "poster": "posters/tt3659388.jpg", "files": ["The.Martian.2015"]},
+{"en": "The Marvels", "hu": "Marvels", "year": 2023, "imdb": "tt10676048", "poster": "posters/tt10676048.jpg", "files": ["The.Marvels.2023"]},
+{"en": "The Peanuts Movie", "hu": "Snoopy és Charlie Brown – A Peanuts film", "year": 2015, "imdb": "tt2452042", "poster": "posters/tt2452042.jpg", "files": ["The.Peanuts.Movie.2015"]},
+{"en": "The Pirates! Band of Misfits", "hu": "Kalózok! – A kétbalkezes banda", "year": 2012, "imdb": "tt1430626", "poster": "posters/tt1430626.jpg", "files": ["The.Pirates.Band.of.Misfits.2012"]},
+{"en": "The Polar Express", "hu": "Polar Expressz", "year": 2004, "imdb": "tt0338348", "poster": "posters/tt0338348.jpg", "files": ["The.Polar.Express.2004"]},
+{"en": "The Secret Life of Pets 2", "hu": "A kis kedvencek titkos élete 2.", "year": 2019, "imdb": "tt5113040", "poster": "posters/tt5113040.jpg", "files": ["The.Secret.Life.of.Pets.2"]},
+{"en": "The Secret Life of Pets", "hu": "A kis kedvencek titkos élete", "year": 2016, "imdb": "tt2709768", "poster": "posters/tt2709768.jpg", "files": ["The.Secret.Life.of.Pets.2016"]},
+{"en": "The Super Mario Bros. Movie", "hu": "Super Mario Bros. – A film", "year": 2023, "imdb": "tt6718170", "poster": "posters/tt6718170.jpg", "files": ["The.Super.Mario.Bros.Movie.2023"]},
+{"en": "The Three Musketeers", "hu": "A három testőr", "year": 2011, "imdb": "tt1509767", "poster": "posters/tt1509767.jpg", "files": ["The.Three.Musketeers"]},
+{"en": "The Wolverine", "hu": "Farkas", "year": 2013, "imdb": "tt1430132", "poster": "posters/tt1430132.jpg", "files": ["The.Wolverine.2013"]},
+{"en": "Thor", "hu": "Thor", "year": 2011, "imdb": "tt0800369", "poster": "posters/tt0800369.jpg", "files": ["Thor.2011"]},
+{"en": "Thor: Love and Thunder", "hu": "Thor: Szerelem és mennydörgés", "year": 2022, "imdb": "tt10648342", "poster": "posters/tt10648342.jpg", "files": ["Thor.Love.and.Thunder.2022"]},
+{"en": "Thor: Ragnarok", "hu": "Thor: Ragnarök", "year": 2017, "imdb": "tt3501632", "poster": "posters/tt3501632.jpg", "files": ["Thor.Ragnarok.2017"]},
+{"en": "Thor: The Dark World", "hu": "Thor: Sötét világ", "year": 2013, "imdb": "tt1981115", "poster": "posters/tt1981115.jpg", "files": ["Thor.The.Dark.World.2013"]},
+{"en": "Thunderbolts*", "hu": "Thunderbolts*", "year": 2025, "imdb": "tt20969586", "poster": "posters/tt20969586.jpg", "files": ["Thunderbolts.2025"]},
+{"en": "Top Gun", "hu": "Top Gun", "year": 1986, "imdb": "tt0092099", "poster": "posters/tt0092099.jpg", "files": ["Top.Gun.1986"]},
+{"en": "Toy Story 4", "hu": "Toy Story 4.", "year": 2019, "imdb": "tt1979376", "poster": "posters/tt1979376.jpg", "files": ["Toy.Story.4"]},
+{"en": "Transformers: Age of Extinction", "hu": "Transformers: A kihalás kora", "year": 2014, "imdb": "tt2109248", "poster": "posters/tt2109248.jpg", "files": ["Transformers.Age.of.Extinction.2014"]},
+{"en": "Transformers: Dark of the Moon", "hu": "Transformers 3.", "year": 2011, "imdb": "tt1399103", "poster": "posters/tt1399103.jpg", "files": ["Transformers.Dark.of.the.Moon"]},
+{"en": "Transformers: Rise of the Beasts", "hu": "Transformers: A fenevadak kora", "year": 2023, "imdb": "tt5090568", "poster": "posters/tt5090568.jpg", "files": ["Transformers.Rise.of.The.Beasts.2023"]},
+{"en": "Transformers: The Last Knight", "hu": "Transformers: Az utolsó lovag", "year": 2017, "imdb": "tt3371366", "poster": "posters/tt3371366.jpg", "files": ["Transformers.The.Last.Knight.2017"]},
+{"en": "TRON: Legacy", "hu": "Tron: Örökség", "year": 2010, "imdb": "tt1104001", "poster": "posters/tt1104001.jpg", "files": ["TRON.Legacy.2010"]},
+{"en": "Up", "hu": "Fel!", "year": 2009, "imdb": "tt1049413", "poster": "posters/tt1049413.jpg", "files": ["Up.2009"]},
+{"en": "Warcraft", "hu": "Warcraft: A kezdetek", "year": 2016, "imdb": "tt0803096", "poster": "posters/tt0803096.jpg", "files": ["Warcraft.2016"]},
+{"en": "Wonder Woman", "hu": "Wonder Woman", "year": 2017, "imdb": "tt0451279", "poster": "posters/tt0451279.jpg", "files": ["Wonder.Woman.2017"]},
+{"en": "Wrath of the Titans", "hu": "A titánok haragja", "year": 2012, "imdb": "tt1646987", "poster": "posters/tt1646987.jpg", "files": ["Wrath.Of.The.Titans"]},
+{"en": "Wreck-It Ralph", "hu": "Rontó Ralph", "year": 2012, "imdb": "tt1772341", "poster": "posters/tt1772341.jpg", "files": ["Wreck-It.Ralph.2012"]},
+{"en": "X-Men: Days of Future Past", "hu": "X-Men: Az eljövendő múlt napjai", "year": 2014, "imdb": "tt1877832", "poster": "posters/tt1877832.jpg", "files": ["X.Men.Days.of.Future.Past.2014"]},
+{"en": "X-Men: Apocalypse", "hu": "X-Men: Apokalipszis", "year": 2016, "imdb": "tt3385516", "poster": "posters/tt3385516.jpg", "files": ["X-Men.Apocalypse.2016"]},
+{"en": "xXx: Return of Xander Cage", "hu": "xXx: Újra akcióban", "year": 2017, "imdb": "tt1293847", "poster": "posters/tt1293847.jpg", "files": ["xXx.Return.of.Xander.Cage.2017"]},
+{"en": "Fantastic Beasts: The Crimes of Grindelwald", "hu": "Legendás állatok: Grindelwald bűntettei", "year": 2018, "imdb": "tt4123430", "poster": "posters/tt4123430.jpg", "files": ["Fantastic.Beasts.The.Crimes.Of.Grindelwald.2018"]},
+{"en": "Incredibles 2", "hu": "A hihetetlen család 2.", "year": 2018, "imdb": "tt3606756", "poster": "posters/tt3606756.jpg", "files": ["Incredibles.2.2018"]},
+{"en": "Shrek the Third", "hu": "Harmadik Shrek", "year": 2007, "imdb": "tt0413267", "poster": "posters/tt0413267.jpg", "files": ["Shrek 3"]},
+{"en": "Shrek Forever After", "hu": "Shrek a vége, fuss el véle", "year": 2010, "imdb": "tt0892791", "poster": "posters/tt0892791.jpg", "files": ["Shrek 4"]},
+{"en": "Terminator 2: Judgment Day", "hu": "Terminátor 2. – Az ítélet napja", "year": 1991, "imdb": "tt0103064", "poster": "posters/tt0103064.jpg", "files": ["Terminator.2.Judgment.Day.1991"]},
+{"en": "Zootopia", "hu": "Zootropolis – Állati nagy balhé", "year": 2016, "imdb": "tt2948356", "poster": "posters/tt2948356.jpg", "files": ["Zootropolis"]},
+{"en": "Elemental", "hu": "Elemi", "year": 2023, "imdb": "tt15789038", "poster": "posters/tt15789038.jpg", "files": ["Elemental.2023"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Elio", "hu": "Elio", "year": 2025, "imdb": "tt4900148", "poster": "posters/tt4900148.jpg", "files": ["Elio.2025"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Encanto", "hu": "Encanto", "year": 2021, "imdb": "tt2953050", "poster": "posters/tt2953050.jpg", "files": ["Encanto.2021"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Hoppers", "hu": null, "year": 2026, "imdb": "tt26443616", "poster": "posters/tt26443616.jpg", "files": ["Hoppers.2026"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Inside Out 2", "hu": "Agymanók 2.", "year": 2024, "imdb": "tt22022452", "poster": "posters/tt22022452.jpg", "files": ["Inside.Out.2.2024"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Lilo & Stitch", "hu": "Lilo & Stitch", "year": 2025, "imdb": "tt11655566", "poster": "posters/tt11655566.jpg", "files": ["Lilo.&.Stitch.2025"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Luca", "hu": "Luca", "year": 2021, "imdb": "tt12801262", "poster": "posters/tt12801262.jpg", "files": ["Luca.2021"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Moana 2", "hu": "Vaiana 2.", "year": 2024, "imdb": "tt13622970", "poster": "posters/tt13622970.jpg", "files": ["Moana.2.2024"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Moana", "hu": "Vaiana", "year": 2026, "imdb": "tt27419466", "poster": "posters/tt27419466.jpg", "files": ["Moana.2026"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Mufasa: The Lion King", "hu": "Mufasa: Az oroszlánkirály", "year": 2024, "imdb": "tt13186482", "poster": "posters/tt13186482.jpg", "files": ["Mufasa.The.Lion.King.2024"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "The Mandalorian and Grogu", "hu": "Star Wars: A mandalóri és Grogu", "year": 2026, "imdb": "tt30825738", "poster": "posters/tt30825738.jpg", "files": ["Star.Wars.The.Mandalorian.and.Grogu.2026"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Strange World", "hu": "Különös világ", "year": 2022, "imdb": "tt10298840", "poster": "posters/tt10298840.jpg", "files": ["Strange.World.2022"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "The Little Mermaid", "hu": "A kis hableány", "year": 2023, "imdb": "tt5971474", "poster": "posters/tt5971474.jpg", "files": ["The.Little.Mermaid.2023"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Toy Story 5", "hu": "Toy Story 5.", "year": 2026, "imdb": "tt29355505", "poster": "posters/tt29355505.jpg", "files": ["Toy.Story.5.3D.2026"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Tron: Ares", "hu": "Tron: Ares", "year": 2025, "imdb": "tt6604188", "poster": "posters/tt6604188.jpg", "files": ["Tron.Ares.2025"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"},
+{"en": "Zootopia 2", "hu": "Zootropolis 2.", "year": 2025, "imdb": "tt26443597", "poster": "posters/tt26443597.jpg", "files": ["Zootopia.2.2025"], "missing": true, "source": "Disney+ 3D (Apple Vision Pro / Meta Quest)"}
+]
+</script>
+<script>
+  const films = JSON.parse(document.getElementById('films-data').textContent);
+  const list = document.getElementById('list');
+  const q = document.getElementById('q');
+  const sort = document.getElementById('sort');
+  const count = document.getElementById('count');
+  const filter = document.getElementById('filter');
+  const collator = new Intl.Collator('hu', { sensitivity: 'base', numeric: true });
+  const huTitle = f => f.hu || f.en;
+  const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  const sorters = {
+    hu: (a, b) => collator.compare(huTitle(a), huTitle(b)) || a.year - b.year,
+    en: (a, b) => collator.compare(a.en, b.en) || a.year - b.year,
+    year: (a, b) => b.year - a.year || collator.compare(huTitle(a), huTitle(b)),
+    yearAsc: (a, b) => a.year - b.year || collator.compare(huTitle(a), huTitle(b)),
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+
+  function card(f) {
+    const title = huTitle(f);
+    const img = f.poster
+      ? `<img src="${esc(f.poster)}" alt="${esc(title)} borító" loading="lazy" onerror="this.replaceWith('🎬')">`
+      : '🎬';
+    const href = f.imdb ? `https://www.imdb.com/title/${f.imdb}/` : '#';
+    return `<a class="film${f.missing ? ' missing' : ''}" href="${href}" target="_blank" rel="noopener" title="${esc(f.files.join(', '))}">
+      <div class="poster">${img}</div>
+      <div class="info">
+        <div class="hu">${esc(title)}</div>
+        ${f.hu && f.hu !== f.en ? `<div class="en">${esc(f.en)}</div>` : ''}
+        <span class="year">${f.year}</span>
+        ${f.missing ? `<span class="badge">${esc(f.source)}</span>` : ''}
+      </div>
+    </a>`;
+  }
+
+  function render() {
+    const term = norm(q.value.trim());
+    const missingCount = films.filter(f => f.missing).length;
+    const shown = films
+      .filter(f => filter.value === 'all' || (filter.value === 'missing') === !!f.missing)
+      .filter(f => !term || norm(f.hu).includes(term) || norm(f.en).includes(term) || String(f.year).includes(term))
+      .sort(sorters[sort.value]);
+    list.innerHTML = shown.length ? shown.map(card).join('') : '<div class="empty">Nincs találat.</div>';
+    count.textContent = `(${shown.length} / ${films.length}, ebből ${missingCount} hiányzik)`;
+  }
+
+  q.addEventListener('input', render);
+  sort.addEventListener('change', render);
+  filter.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>
