@@ -59,8 +59,8 @@
     </select>
     <select id="filter">
       <option value="all">Összes film</option>
-      <option value="owned">Csak a beszerzettek</option>
-      <option value="missing">Csak a hiányzók (Disney+)</option>
+      <option value="owned">Blu-ray</option>
+      <option value="missing">Csak streaming</option>
     </select>
   </div>
 </header>
@@ -333,7 +333,7 @@
       .filter(f => !term || norm(f.hu).includes(term) || norm(f.en).includes(term) || String(f.year).includes(term))
       .sort(sorters[sort.value]);
     list.innerHTML = shown.length ? shown.map(card).join('') : '<div class="empty">Nincs találat.</div>';
-    count.textContent = `(${shown.length} / ${films.length}, ebből ${missingCount} hiányzik)`;
+    count.textContent = `(${shown.length} / ${films.length}, ${missingCount})`;
     markOverflow();
   }
 
